@@ -120,6 +120,43 @@ end
     end
 end
 
+# Markdown without figures made of images: a figure would hold the div.
+const NO_FIGURES = "markdown-implicit_figures"
+
+# `doc/doc.md` holding `text`, with the step: its blocks, and no warning.
+function blocks_of(base, text)
+    doc = joinpath(base, "doc", "doc.md")
+    Base.write(doc, text)
+    out, said = warned(() -> P.convert(; input_files = [doc], from = NO_FIGURES, to = "json", filters = ["panclude"]))
+    @test isempty(said)
+    JSON.parse(out)["blocks"]
+end
+
+# The blocks of `text`, read the same way, with no step.
+blocks_written(text) = JSON.parse(P.convert(text; from = NO_FIGURES, to = "json"))["blocks"]
+
+@testset "panclude: an image alone in its paragraph includes (libpandoc 1.17)" begin
+    panclude_tree() do base
+        # a div with no attributes holds the paragraph, then the file's
+        # blocks; the image keeps what is its own, and `include` is gone
+        Base.write(joinpath(base, "doc", "part.md"), "hello *from the part*\n")
+        blocks = blocks_of(base, "![the caption](pic.png){.wide include=\"part.md\"}\n")
+        written = "<div>\n\n![the caption](pic.png){.wide}\n\nhello *from the part*\n\n</div>\n"
+        @test blocks == blocks_written(written) && blocks[1]["t"] == "Div"
+    end
+end
+
+@testset "panclude: an image among other text is left alone" begin
+    panclude_tree() do base
+        # no include: as the reader made it, its `include` too, no warning
+        Base.write(joinpath(base, "doc", "part.md"), "hello *from the part*\n")
+        text = "see ![the caption](pic.png){include=\"part.md\"} here\n"
+        blocks = blocks_of(base, text)
+        @test blocks == blocks_written(text)
+        @test contains(JSON.json(blocks), "part.md") && !contains(JSON.json(blocks), "hello")
+    end
+end
+
 @testset "panclude: a file or package of that name is not run" begin
     panclude_tree() do base
         work = joinpath(base, "doc")

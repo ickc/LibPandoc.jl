@@ -245,7 +245,11 @@ of it. Consecutive filters of this process pay it once.
 built into libpandoc: a code block or div naming a file gets the file's
 content inside the conversion, after what it holds itself (from 1.16;
 1.15 replaced it), so that every filter after the step sees the content
-as if the document held it. It is off unless named
+as if the document held it. An image alone in its paragraph that names
+a file (`![caption](#label){include="nb.ipynb"}`) becomes a div holding
+the paragraph and then the file's blocks (from 1.17), and the images a
+notebook's outputs bring keep their names in pandoc's media. It is off
+unless named
 among the filters: `filters = ["panclude", ...]`, or `pandocjl -F
 panclude`; first, before the filters that are to see the content.
 
@@ -760,7 +764,7 @@ exists, a container at least, a virtual machine better.
 
 ## Installing
 
-LibPandoc.jl needs Julia 1.12 or later, and libpandoc 1.16 or a later
+LibPandoc.jl needs Julia 1.12 or later, and libpandoc 1.17 or a later
 1.x (its ABI version, checked when the library is loaded). It finds libpandoc:
 `$LIBPANDOC_PATH` (the library), else `$LIBPANDOC_PREFIX` or
 `$CONDA_PREFIX` (a prefix with `lib/libpandoc.so`, `.dylib`, or

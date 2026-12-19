@@ -546,7 +546,7 @@ else
         # sandbox's own (the module's clock: it stops Lua as well)
         for opts in ((timeout = 1, sandbox = (read = [lab.work],)), (sandbox = (read = [lab.work], timeout = 1),))
             t = @elapsed e = refused_with(() -> P.convert(">"^100_000; opts...))
-            @test e isa PandocError && e.kind == "Timeout" && t < 10
+            @test e isa PandocError && e.kind == "Timeout" && quick(t, 10)
         end
         Base.write(joinpath(lab.work, "forever.lua"), "function Pandoc(d) while true do end end\n")
         e = refused_with(() -> P.convert("x"; filters = ["forever.lua"], sandbox = (read = [lab.work], timeout = 1)))

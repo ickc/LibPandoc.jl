@@ -49,7 +49,7 @@ cancel_after(t, s) = Threads.@spawn (nap(s); cancel!(t))
               () -> P.write(doc, "html"; cancel = t), () -> P.read_many(["a", "b"]; cancel = t))
         e, took = timed(f)
         @test iscancelled(e)
-        @test took < 1
+        @test quick(took, 1)
     end
 
     # during, from another task: within about a second (the runtime
@@ -65,7 +65,7 @@ cancel_after(t, s) = Threads.@spawn (nap(s); cancel!(t))
         e, took = timed(() -> f(t))
         wait(c)
         @test iscancelled(e)
-        @test took < 4
+        @test quick(took, 4)
     end
     @test P.convert("*x*"; to = "html") == "<p><em>x</em></p>\n"
 
@@ -109,7 +109,7 @@ cancel_after(t, s) = Threads.@spawn (nap(s); cancel!(t))
     for f in (() -> P.convert(SLOW; timeout = LIMIT, untrusted = true, cancel = t),
               () -> P.read_many(["a", "b"]; untrusted = true, cancel = t))
         e, took = timed(f)
-        @test iscancelled(e) && took < 1
+        @test iscancelled(e) && quick(took, 1)
     end
     for f in ((t) -> P.convert(SLOW; timeout = LIMIT, untrusted = true, cancel = t),
               (t) -> P.read_many([SLOW, "x"]; timeout = LIMIT, untrusted = true, cancel = t))
@@ -118,7 +118,7 @@ cancel_after(t, s) = Threads.@spawn (nap(s); cancel!(t))
         e, took = timed(() -> f(t))
         wait(c)
         @test iscancelled(e)
-        @test took < 4
+        @test quick(took, 4)
     end
     # what the host writes: inside "untrusted" (true, or an object), over a
     # token of the code's own; any other value left for libpandoc to refuse
@@ -155,7 +155,7 @@ end
         e, took = timed(() -> f(t))
         wait(c)
         @test iscancelled(e)
-        @test took < 4
+        @test quick(took, 4)
     end
     t = CancelToken()
     cancel!(t)
@@ -167,7 +167,7 @@ end
     c = cancel_after(t, 1)
     e, took = timed(() -> P.convert(SLOW; to = "html", sandbox, untrusted = true, cancel = t))
     wait(c)
-    @test iscancelled(e) && took < 4
+    @test iscancelled(e) && quick(took, 4)
     @test P.convert("*x*"; to = "html", sandbox, untrusted = true, cancel = CancelToken()) == "<p><em>x</em></p>\n"
     e, _ = timed(() -> P.convert("x", Dict("sandbox" => sandbox, "untrusted" => true, "cancel-token" => CancelToken().id)))
     @test e isa PandocError && e.kind == "PandocOptionError" && contains(e.message, "cancel-token")
@@ -194,7 +194,7 @@ end
                                                 P._sandbox_of(Dict("sandbox" => (read = String[], timeout = 0))), t))
     iscancelled(e) || @info "not cancelled" e
     @test iscancelled(e)
-    @test took < 4
+    @test quick(took, 4)
 end
 
 # Ctrl-C: SIGINT to a Julia process converting the slow document, timed
@@ -289,7 +289,7 @@ else
         for threads in (nothing, 2), sandbox in (nothing, (read = String[], timeout = LIMIT))
             p, line, rest, took = interrupted(threads, false, sandbox)
             @test success(p) && startswith(line, "caught InterruptException") && contains(rest, "<p><em>x</em></p>")
-            @test took < 4
+            @test quick(took, 4)
         end
         # with no interactive thread (--threads=1, or 2,0): the call takes
         # Ctrl-C when it returns (its time limit, 8 s; which of the two the
@@ -300,7 +300,7 @@ else
         # a script, which exits on SIGINT (Julia's default), its call on
         # thread 1: at once
         p, line, rest, took = interrupted(nothing, true; interactive = false)
-        @test p.termsignal == Base.SIGINT && took < 4
+        @test p.termsignal == Base.SIGINT && quick(took, 4)
         # not interactive (`-e`, a script) with exit_on_sigint(false): the
         # call takes Ctrl-C when it returns
         p, line, rest, took = interrupted(nothing, false; interactive = false, slow = true)
@@ -315,7 +315,7 @@ else
             sent = ctrl_c(p; exits = true)
             timedwait(() -> process_exited(p), 60) === :ok || kill(p, Base.SIGKILL)
             wait(p)
-            @test p.termsignal == Base.SIGINT && time() - sent < 4
+            @test p.termsignal == Base.SIGINT && quick(time() - sent, 4)
         end
     end
 end

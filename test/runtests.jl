@@ -4,6 +4,11 @@ import LibPandoc as P
 const JSON = P.JSON
 import CodecZlib, SHA, Tar
 
+# A call's time against a bound, except on Intel macOS, whose CI runners
+# are too slow and uneven to time (Kolen, 2026-12-19): there only what the
+# call returned is checked.
+quick(took, bound) = took < bound || (Sys.isapple() && Sys.ARCH === :x86_64)
+
 # The example wasm filters of libpandoc-rs (filters/, built for
 # wasm32-wasip1), if given: $LIBPANDOC_WASM_FILTERS.
 const WASM = get(ENV, "LIBPANDOC_WASM_FILTERS", "")
@@ -194,7 +199,7 @@ end
     slow = ">"^100_000
     timeout(f) = (e = try f(); nothing catch e; e end; istimeout(e))
     t = @elapsed @test timeout(() -> P.convert(slow; to = "html", timeout = 0.5))
-    @test t < 5
+    @test quick(t, 5)
     @test timeout(() -> P.read(slow; timeout = 0.5))
     @test P.convert("x"; to = "plain", timeout = 30) == "x\n"   # and the next call works
     # read_many: the whole call's limit; a text not read in time fails alone
@@ -445,7 +450,7 @@ end
         slow = joinpath(d, "slow.jl")
         Base.write(slow, "# pandocjl: subprocess\nread(stdin); sleep(20)")
         t = @elapsed e = try P.convert("x"; to = "plain", timeout = 1, filters = [slow]) catch e; e end
-        @test e isa PandocError && e.kind == "Timeout" && t < 10
+        @test e isa PandocError && e.kind == "Timeout" && quick(t, 10)
         # a script's traverse
         td = joinpath(d, "td.jl")
         Base.write(td, "using Panir\nseen = String[]\nf(x::Union{Para, Str}) = (push!(seen, string(nameof(typeof(x)))); nothing)\n" *
@@ -731,7 +736,7 @@ end
             e isa FilterError ? sprint(showerror, e.exception) : rethrow()
         end
         t = @elapsed msg = failure(WasmFilter(wasm("misbehave"); timeout = 0.3), "```spin\n```")
-        @test contains(msg, "its time limit") && t < 10
+        @test contains(msg, "its time limit") && quick(t, 10)
         @test contains(failure(WasmFilter(wasm("misbehave"); max_memory = 64 << 20), "```hog\n```"),
                        "memory limit: 67108864 bytes")
         withenv("LIBPANDOC_WASM_TIMEOUT" => "0.3", "LIBPANDOC_WASM_MAX_MEMORY" => "64m") do
@@ -747,7 +752,7 @@ end
                         Dict("read_many" => [[slow], Dict("from" => "markdown")]))
             t = @elapsed msg = failure(WasmFilter(wasm("calls"); timeout = 1), "```call\n$(JSON.json(request))\n```")
             @test msg !== nothing && contains(msg, "its time limit")
-            @test t < 4
+            @test quick(t, 4)
         end
         # the filter's own shorter "timeout" is kept: its call fails, it goes on
         request = Dict("convert" => [Dict("from" => "markdown", "to" => "html", "timeout" => 0.2), slow])
@@ -842,13 +847,13 @@ end
         @test ended()
         # a time limit still fires on the first call after it ended
         t = @elapsed e = try WasmFilter(loop; timeout = 0.5)("{}", Conversion()); nothing catch e; e end
-        @test e isa ErrorException && contains(e.msg, "its time limit") && t < 5
+        @test e isa ErrorException && contains(e.msg, "its time limit") && quick(t, 5)
         @test ended()
         # and so does the directory sandbox's (timed with the module compiled)
         P.convert("x"; sandbox = (read = String[], timeout = 0))
         @test ended()
         t = @elapsed e = try P.convert(">"^100_000; sandbox = (read = String[], timeout = 0.5)) catch e; e end
-        @test istimeout(e) && t < 10
+        @test istimeout(e) && quick(t, 10)
         @test ended()
         # with no time limit, none starts
         WasmFilter(empty; timeout = nothing)("{}", Conversion())

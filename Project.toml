@@ -15,7 +15,7 @@ Tar = "a4e569a6-e804-4fa4-b0f3-eef7a1d5b13e"
 Wasmtime_jll = "d20e7296-4f3e-515c-90b9-d2595a77bf72"
 
 [sources]
-Panir = {subdir = "julia", url = "https://github.com/ickc/panir"}
+Panir = {rev = "main", subdir = "julia", url = "https://github.com/ickc/panir"}
 
 [compat]
 Base64 = "1"

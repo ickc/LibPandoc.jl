@@ -157,7 +157,7 @@ Pandoc.write(walk!(upper, doc), "plain")  # "HELLO WORLD\n"
   metadata's references, or with its files given as their contents
   (`citeproc_files`, below), not a `bibliography` file. It bounds neither
   time nor memory (above).
-- **Queries:** `pandoc_version()`, `api_version()`, `input_formats()`,
+- **Queries:** `pandoc_version()`, `pandoc_api_version()`, `input_formats()`,
   `output_formats()`, `extensions(format)`, `default_template(format)`,
   `query(name; params...)`.
 

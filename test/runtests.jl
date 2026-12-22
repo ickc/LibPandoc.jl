@@ -229,7 +229,8 @@ end
 
 @testset "queries" begin
     @test P.pandoc_version() isa VersionNumber
-    @test P.api_version()[1:2] == Panir.PANDOC_API_VERSION[1:2]
+    @test all(n -> isdefined(P, n), names(P))   # (exported and public, each there)
+    @test P.pandoc_api_version()[1:2] == Panir.PANDOC_API_VERSION[1:2]
     @test "markdown" in P.input_formats() && "html" in P.output_formats()
     @test P.extensions("gfm")["pipe_tables"] == true
     @test contains(P.default_template("html"), "\$body\$")

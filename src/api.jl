@@ -72,7 +72,7 @@ end
 pandoc_version() = VersionNumber(_version_string())
 
 "The pandoc-types API version of its AST, e.g. `(1, 23, 1)`."
-api_version() = Tuple(Int.(query("api-version")))
+pandoc_api_version() = Tuple(Int.(query("api-version")))
 
 "Reader names, as `pandoc --list-input-formats`."
 input_formats() = Vector{String}(query("input-formats"))

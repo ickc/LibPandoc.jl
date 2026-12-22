@@ -1,9 +1,18 @@
 # LibPandoc.jl
 
+> **Archived (2026-12-22): no longer developed, and never registered.** It is
+> complete and tested as it stands, on libpandoc 1.18 and the last state of
+> Panir.jl (panir's tag `julia-final`). libpandoc's other bindings go on:
+> [libpandoc-python](https://github.com/ickc/libpandoc-python) and
+> [libpandoc-rs](https://github.com/ickc/libpandoc-rs), whose `pandocrs` is a
+> command any language can run; and any language can call
+> [libpandoc](https://github.com/ickc/libpandoc)'s C interface, as this
+> package does.
+
 [pandoc](https://pandoc.org) as a Julia library. Calls run pandoc in this
 process, through [libpandoc](https://github.com/ickc/libpandoc)'s C ABI,
 not by running the `pandoc` executable. Documents are
-[Panir.jl](https://github.com/ickc/panir/tree/main/julia)'s types,
+[Panir.jl](https://github.com/ickc/panir/tree/julia-final/julia)'s types,
 generated from pandoc's own type definitions. And `pandocjl`: pandoc's
 command line, with Julia and wasm filters run inside the conversion.
 

@@ -157,7 +157,7 @@ Pandoc.write(walk!(upper, doc), "plain")  # "HELLO WORLD\n"
   metadata's references, or with its files given as their contents
   (`citeproc_files`, below), not a `bibliography` file. It bounds neither
   time nor memory (above).
-- **Queries:** `pandoc_version()`, `api_version()`, `input_formats()`,
+- **Queries:** `pandoc_version()`, `pandoc_api_version()`, `input_formats()`,
   `output_formats()`, `extensions(format)`, `default_template(format)`,
   `query(name; params...)`.
 
@@ -530,7 +530,7 @@ pandocjl -F other-filter input.md              # anything else: as pandoc does
   `$LIBPANDOC_WASM_MAX_MEMORY` (bytes, or with `k`, `m`, `g`, as pandoc's
   `+RTS -M`; its output, standard output and error, counts too) stop a
   filter past them; none by default (or 0), as pandoc; negative ones are
-  refused. `WasmFilter(path; timeout, max_memory)` for one filter. Its
+  refused. `WasmFilter(path; timeout, max_memory)` for one filter (`nothing`: the variables'; 0: none). Its
   standard error goes to this process's.
 
   Unlike Julia, Lua and JSON filters, which can do anything you can

@@ -90,7 +90,7 @@ end
 # -- a filter ------------------------------------------------------------------------
 
 """
-    WasmFilter(path; dirs = nothing, preopens = nothing, env = nothing, timeout = missing, max_memory = missing)
+    WasmFilter(path; dirs = nothing, preopens = nothing, env = nothing, timeout = nothing, max_memory = nothing)
 
 A wasm filter: a pandoc JSON filter built for WASI (`wasm32-wasip1`), such
 as a panir Rust filter, run in this process by wasmtime, sandboxed. It
@@ -137,11 +137,10 @@ It fails when it runs longer than `timeout` seconds (its calls to pandoc
 included: each runs with the time the filter has left as its `"timeout"`,
 and one made after that fails at once) or its memory would grow past
 `max_memory` bytes, or its output (standard output, which this process
-keeps, and standard error, passed on to this process's) would: `nothing`
-or 0 for
-no limit, `missing` (the default) for what `\$LIBPANDOC_WASM_TIMEOUT` and
+keeps, and standard error, passed on to this process's) would. `nothing`
+(the default): what `\$LIBPANDOC_WASM_TIMEOUT` and
 `\$LIBPANDOC_WASM_MAX_MEMORY` say when it runs (seconds; bytes, or with `k`,
-`m` or `g`), none if unset.
+`m` or `g`), none if unset; 0: no limit, whatever they say.
 
 Compiled once (and cached on disk by wasmtime); a fresh instance per run.
 In `filters`, a path ending in `.wasm` is one too.
@@ -156,8 +155,10 @@ mutable struct WasmFilter
     timeout::Union{Nothing, Missing, Float64}
     max_memory::Union{Nothing, Missing, Int}
     function WasmFilter(path::AbstractString; dirs = nothing, preopens = nothing, env = nothing,
-                        timeout::Union{Nothing, Missing, Real} = missing,
-                        max_memory::Union{Nothing, Missing, Integer} = missing)
+                        timeout::Union{Nothing, Real} = nothing,
+                        max_memory::Union{Nothing, Integer} = nothing)
+        # (inside, as a sandbox's: `missing` the variable's, `nothing` none)
+        timeout, max_memory = something(timeout, missing), something(max_memory, missing)
         # (before compiling it, which may take seconds)
         _limit("timeout", timeout; seconds = true), _limit("max_memory", max_memory; seconds = false)
         dirs, preopens = _given_dirs(dirs, preopens)

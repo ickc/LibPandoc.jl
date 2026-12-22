@@ -60,6 +60,12 @@ import Wasmtime_jll
 using PrecompileTools: @setup_workload, @compile_workload
 
 export PandocError, FilterError, RawFilter, WasmFilter, istimeout, CancelToken, cancel!, iscancelled
+# used by their module's name (`LibPandoc.convert`: Base has its own `convert`,
+# `read`, `run`, `write`). These and the exported names are the package's
+# interface; the rest, and every name beginning with `_`, may change.
+public convert, read, read_many, read_options, write, run, main, query,
+    pandoc_version, pandoc_api_version, input_formats, output_formats, extensions, default_template,
+    num_threads, set_num_threads, ScriptFailed
 
 include("library.jl")
 include("abi.jl")

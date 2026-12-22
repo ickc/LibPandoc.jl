@@ -229,7 +229,8 @@ end
 
 @testset "queries" begin
     @test P.pandoc_version() isa VersionNumber
-    @test P.api_version()[1:2] == Panir.PANDOC_API_VERSION[1:2]
+    @test all(n -> isdefined(P, n), names(P))   # (exported and public, each there)
+    @test P.pandoc_api_version()[1:2] == Panir.PANDOC_API_VERSION[1:2]
     @test "markdown" in P.input_formats() && "html" in P.output_formats()
     @test P.extensions("gfm")["pipe_tables"] == true
     @test contains(P.default_template("html"), "\$body\$")
@@ -512,6 +513,7 @@ end
         @test_throws ArgumentError WasmFilter(e; max_memory = -1)
         @test WasmFilter(e; timeout = 1e300)("{}", Conversion()) == UInt8[]   # huge: none in practice
         @test WasmFilter(e; timeout = 0).timeout === nothing && WasmFilter(e; max_memory = 0).max_memory === nothing  # 0: none, as the variables
+        @test WasmFilter(e; timeout = nothing).timeout === missing && WasmFilter(e; max_memory = nothing).max_memory === missing  # the variables'
     end
     if isempty(WASM)
         @info "wasm filters: set LIBPANDOC_WASM_FILTERS to libpandoc-rs's filters built for wasm32-wasip1 to test them"
@@ -856,7 +858,7 @@ end
         @test istimeout(e) && quick(t, 10)
         @test ended()
         # with no time limit, none starts
-        WasmFilter(empty; timeout = nothing)("{}", Conversion())
+        WasmFilter(empty; timeout = 0)("{}", Conversion())
         @test state() == (0, false) && c.thread == 0
     end
 end
